@@ -42,7 +42,7 @@ const std::string options =
     "    --denoiseStartSample [N]       Number of samples to render before denoising begins (default 16)\n"
     "    --denoiseThreshold [FACTOR]    Luminance ratio above which a pixel is treated as a denoise outlier (default 1.5)\n"
     "    --samples [N]                  Maximum number of samples to render (default 4096)\n"
-    "    --lightIntensity [FACTOR]      Environment lighting intensity multiplier (default 0.75)\n"
+    "    --lightIntensity [FACTOR]      Environment lighting intensity multiplier (default 1.0)\n"
     "    --previewWidth [WIDTH]         Specify the width for image previews\n"
     "    --pinsOnBorder [true|false]    Specify whether node pins should be drawn on the border of nodes (true) or inside the node (false).  Default is true.\n"
     "    --pinShape [circle|flow]       Specify the shape of node pins (circle, flow).  Default is circle.\n"
@@ -93,7 +93,7 @@ int main(int argc, char* const argv[])
     float denoiseThreshold = 1.5f;
     int maxSamples = 4096;
     bool samplesSpecified = false;
-    float lightIntensity = 0.75f;
+    float lightIntensity = 1.0f;
     bool pinsOnBorder = true;
     std::string pinShape = "circle";
 

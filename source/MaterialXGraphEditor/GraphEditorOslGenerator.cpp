@@ -72,6 +72,14 @@ void GraphEditorOslGenerator::initContext()
     context.getShaderGenerator().setUnitSystem(unitSystem);
     context.getOptions().targetDistanceUnit = "meter";
 
+    // Match the working color space used by the OSL render tests.
+    context.getOptions().targetColorSpaceOverride = "lin_rec709_scene";
+
+    // MaterialX meshes place v=0 at the bottom of an image, while OSL texture
+    // lookups place it at the top.  Flip at the lookup rather than on the mesh,
+    // so that upstream nodes such as place2d see unmodified coordinates.
+    context.getOptions().fileTextureVerticalFlip = true;
+
     // Publish only the shader's nodedef interface as parameters.  The graph
     // editor regenerates the shader whenever values change, so per-node runtime
     // uniforms are not needed.  The reduced interface also keeps the generated

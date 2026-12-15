@@ -50,7 +50,7 @@ struct RenderSettings
     float denoiseThreshold = 1.5f;
     int maxSamples = 4096;
     int captureSamples = 16;
-    float lightIntensity = 0.75f;
+    float lightIntensity = 1.0f;
 };
 
 /// Camera state shared between the render view and the active render pipeline.

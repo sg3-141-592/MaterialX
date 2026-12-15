@@ -154,6 +154,9 @@ Notes on this backend:
   environment map is available, it is used for scene lighting only and is not
   shown behind the object.  The `Lighting` menu scales the environment
   intensity and re-renders the scene lighting without changing the background.
+  Unlike the GLSL backend, which pairs a `_split` HDRI with a directional light,
+  this backend uses the original HDRI at an intensity of 1.0, matching the OSL
+  render tests.
 - `Combined`, `Albedo`, `Normal`, and `UV` display modes are available.
 - `Max Samples` is exposed in the `Sampling` menu.
 - The `testrender` backend links the OSL version selected by `OSL_DIR`, or the

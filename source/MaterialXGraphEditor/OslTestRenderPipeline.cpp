@@ -183,6 +183,26 @@ std::string findOslStdoslPath()
     return {};
 }
 
+// Environment maps with a "_split" suffix have their key light removed, as it is
+// stored in a separate light rig.  This backend has no light rig support, so use
+// the original environment map instead, as the OSL render tests do.
+mx::FilePath getUnsplitEnvironment(const mx::FilePath& filename)
+{
+    const std::string SPLIT_SUFFIX = "_split";
+    const std::string extension = filename.getExtension();
+    mx::FilePath stem = filename;
+    stem.removeExtension();
+    const std::string stemString = stem.asString();
+    if (!mx::stringEndsWith(stemString, SPLIT_SUFFIX))
+    {
+        return filename;
+    }
+
+    const mx::FilePath unsplit(
+        stemString.substr(0, stemString.size() - SPLIT_SUFFIX.size()) + "." + extension);
+    return unsplit.exists() ? unsplit : filename;
+}
+
 void appendSphere(OSL::TestRenderMesh& mesh)
 {
     const int segments = 64;
@@ -249,7 +269,7 @@ OslTestRenderPipeline::OslTestRenderPipeline(mx::DocumentPtr doc,
     mx::FileSearchPath localSearchPath = _searchPath;
     localSearchPath.append(mx::FilePath::getCurrentPath());
     _meshFilename = localSearchPath.find(_meshFilename);
-    _envRadianceFilename = localSearchPath.find(_envRadianceFilename);
+    _envRadianceFilename = getUnsplitEnvironment(localSearchPath.find(_envRadianceFilename));
     _settings.renderPass = renderPass;
     setDocument(doc);
 }
