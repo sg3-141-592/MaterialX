@@ -109,9 +109,7 @@ class OslTestRenderPipeline : public RenderPipeline
     std::atomic<bool> _busy { true };
     std::atomic<bool> _prepared { false };
     std::atomic<bool> _hasSession { false };
-    std::atomic<bool> _setupFailed { false };
     std::atomic<int> _samplesDone { 0 };
-    std::atomic<unsigned long long> _seenMaterialVersion { 0 };
     bool _cameraDirty = false;
     bool _passDirty = false;
     bool _settingsDirty = false;

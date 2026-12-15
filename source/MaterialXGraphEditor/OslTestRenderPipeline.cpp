@@ -362,7 +362,6 @@ void OslTestRenderPipeline::setDocument(mx::DocumentPtr document)
     _materialDirty = true;
     _materialImmediate = true;
     _materialDirtyTime = currentTimeSeconds();
-    _setupFailed = false;
 }
 
 void OslTestRenderPipeline::updateMaterials(mx::TypedElementPtr typedElem)
@@ -379,7 +378,6 @@ void OslTestRenderPipeline::updateMaterials(mx::TypedElementPtr typedElem)
     _materialDirty = true;
     _materialImmediate = true;
     _materialDirtyTime = currentTimeSeconds();
-    _setupFailed = false;
 }
 
 void OslTestRenderPipeline::modifyUniform(const std::string& /*name*/, mx::ValuePtr /*value*/)
@@ -395,7 +393,6 @@ void OslTestRenderPipeline::loadMesh(const mx::FilePath& filename)
         std::lock_guard<std::mutex> lock(_mutex);
         _meshFilename = filename;
         _sceneDirty = true;
-        _setupFailed = false;
     }
     notifyWorker();
 }
@@ -411,7 +408,6 @@ void OslTestRenderPipeline::setSettings(const RenderSettings& settings)
             _passDirty = true;
         }
         _settingsDirty = true;
-        _setupFailed = false;
     }
     notifyWorker();
 }
@@ -426,7 +422,6 @@ void OslTestRenderPipeline::resize(int width, int height)
             _viewWidth = width;
             _viewHeight = height;
             _cameraDirty = true;
-            _setupFailed = false;
             changed = true;
         }
     }
@@ -457,7 +452,6 @@ void OslTestRenderPipeline::setCamera(mx::CameraPtr camera, const RenderCameraSt
         if (changed)
         {
             _cameraDirty = true;
-            _setupFailed = false;
         }
     }
     if (changed)
@@ -503,7 +497,6 @@ void OslTestRenderPipeline::generateOsl(mx::TypedElementPtr typedElem)
         _pendingOslSource = result.source;
         _pendingOslOutput = result.outputName;
         ++_pendingMaterialVersion;
-        _setupFailed = false;
     }
     notifyWorker();
 }
@@ -733,12 +726,21 @@ void OslTestRenderPipeline::workerLoop()
     float appliedIntensity = _settings.lightIntensity;
     int appliedWidth = 0;
     int appliedHeight = 0;
-    unsigned long long appliedMaterialVersion = 0;
+
+    // The last material version handed to the session, whether or not it was
+    // accepted.  Every change is attempted once, so that a rejected change is
+    // not repeated before each sample.
+    unsigned long long attemptedMaterialVersion = 0;
+
+    // Set when the session could not be created or failed to render.  A new
+    // session is then created only after a change that could resolve the error.
+    bool sessionFailed = false;
 
     while (true)
     {
         bool rebuildScene = false;
         bool cameraDirty = false;
+        bool passDirty = false;
         bool resetRequested = false;
         std::string oslSource;
         std::string oslOutput;
@@ -764,10 +766,10 @@ void OslTestRenderPipeline::workerLoop()
                     return false;
                 }
                 const bool hasMaterial = !_pendingOslSource.empty();
-                const bool needSession = (!_hasSession || _sceneDirty) && hasMaterial &&
-                                         !_setupFailed.load();
+                const bool needSession = ((!_hasSession && !sessionFailed) || _sceneDirty) &&
+                                         hasMaterial;
                 const bool hasPendingMaterial =
-                    _seenMaterialVersion.load() != _pendingMaterialVersion;
+                    attemptedMaterialVersion != _pendingMaterialVersion;
                 const bool needsSamples = _prepared.load() &&
                                           _samplesDone.load() < _settings.maxSamples;
                 return needSession || _cameraDirty || _passDirty || _settingsDirty ||
@@ -788,6 +790,7 @@ void OslTestRenderPipeline::workerLoop()
             _sceneDirty = false;
             cameraDirty = _cameraDirty;
             _cameraDirty = false;
+            passDirty = _passDirty;
             _passDirty = false;
             _settingsDirty = false;
             resetRequested = _resetRequested;
@@ -810,9 +813,22 @@ void OslTestRenderPipeline::workerLoop()
             continue;
         }
 
+        // Camera and sampling changes cannot resolve a session failure.
+        const bool sizeChanged = width != appliedWidth || height != appliedHeight;
+        if (!_hasSession && sessionFailed && !rebuildScene && !passDirty &&
+            !resetRequested && !sizeChanged && materialVersion == attemptedMaterialVersion)
+        {
+            continue;
+        }
+
         if (!_hasSession || rebuildScene || meshFilename != appliedMesh)
         {
             _busy = true;
+            _prepared = false;
+            _samplesDone = 0;
+            attemptedMaterialVersion = materialVersion;
+            appliedWidth = width;
+            appliedHeight = height;
             std::string error;
             {
                 std::lock_guard<std::mutex> lock(_sessionMutex);
@@ -823,19 +839,13 @@ void OslTestRenderPipeline::workerLoop()
                               oslOutput, meshFilename, error))
             {
                 appliedMesh = meshFilename;
-                appliedMaterialVersion = materialVersion;
-                appliedWidth = width;
-                appliedHeight = height;
                 appliedPass = settings.renderPass;
                 appliedIntensity = settings.lightIntensity;
-                _seenMaterialVersion = materialVersion;
-                _setupFailed = false;
+                sessionFailed = false;
             }
             else
             {
-                _busy = true;
-                _prepared = false;
-                _setupFailed = true;
+                sessionFailed = true;
                 std::cerr << "OSL (testrender): session setup failed: " << error
                           << std::endl;
                 continue;
@@ -853,27 +863,27 @@ void OslTestRenderPipeline::workerLoop()
             continue;
         }
 
-        if (materialVersion != appliedMaterialVersion)
+        if (materialVersion != attemptedMaterialVersion)
         {
+            attemptedMaterialVersion = materialVersion;
             std::string error;
             const std::string shaderName = "material_" + std::to_string(materialVersion);
             if (session->setMaterialFromOsl(oslSource, shaderName, oslOutput, error))
             {
-                appliedMaterialVersion = materialVersion;
-                _seenMaterialVersion = materialVersion;
                 _samplesDone = 0;
             }
             else
             {
                 std::cerr << "OSL (testrender): material compile failed: " << error
                           << std::endl;
-                _seenMaterialVersion = materialVersion;
             }
         }
 
         if (cameraDirty || width != appliedWidth || height != appliedHeight ||
             resetRequested)
         {
+            appliedWidth = width;
+            appliedHeight = height;
             OSL::TestRenderCamera camera;
             camera.eye[0] = cameraEye[0];
             camera.eye[1] = cameraEye[1];
@@ -890,8 +900,6 @@ void OslTestRenderPipeline::workerLoop()
             std::string error;
             if (session->setCamera(camera, error))
             {
-                appliedWidth = width;
-                appliedHeight = height;
                 _samplesDone = 0;
             }
             else
@@ -903,10 +911,10 @@ void OslTestRenderPipeline::workerLoop()
 
         if (settings.renderPass != appliedPass)
         {
+            appliedPass = settings.renderPass;
             std::string error;
             if (session->setRenderPass(settings.renderPass, error))
             {
-                appliedPass = settings.renderPass;
                 _samplesDone = 0;
             }
             else
@@ -918,10 +926,10 @@ void OslTestRenderPipeline::workerLoop()
 
         if (settings.lightIntensity != appliedIntensity)
         {
+            appliedIntensity = settings.lightIntensity;
             std::string error;
             if (session->setLightIntensity(settings.lightIntensity, error))
             {
-                appliedIntensity = settings.lightIntensity;
                 _samplesDone = 0;
             }
             else
@@ -971,11 +979,19 @@ void OslTestRenderPipeline::workerLoop()
             }
             else
             {
+                // Discard the session, so that the next change to the material,
+                // mesh or render pass starts from a clean state.
                 std::cerr << "OSL (testrender): render failed: " << error
                           << std::endl;
-                _busy = true;
+                {
+                    std::lock_guard<std::mutex> lock(_sessionMutex);
+                    _session.reset();
+                }
+                _hasSession = false;
                 _prepared = false;
-                _setupFailed = true;
+                _samplesDone = 0;
+                _busy = true;
+                sessionFailed = true;
             }
         }
         else
