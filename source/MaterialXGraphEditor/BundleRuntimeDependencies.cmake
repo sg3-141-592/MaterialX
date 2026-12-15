@@ -95,8 +95,23 @@ if(NOT DEFINED POST_EXCLUDE_REGEXES OR "${POST_EXCLUDE_REGEXES}" STREQUAL "")
     endif()
 endif()
 
+# The executable searches its own directory first, so resolving its dependencies
+# in place would find the libraries bundled by a previous build and never update
+# them.  Resolve the dependencies of a copy in an empty directory instead, so that
+# the original libraries are found.
+get_filename_component(_materialx_executable_name "${EXECUTABLE}" NAME)
+set(_materialx_resolve_dir "${CMAKE_CURRENT_BINARY_DIR}/bundle-resolve")
+file(REMOVE_RECURSE "${_materialx_resolve_dir}")
+file(COPY "${EXECUTABLE}" DESTINATION "${_materialx_resolve_dir}")
+
+# Windows has no rpath, so libraries that the build itself places beside the
+# executable can only be found by searching that directory last.
+if(WIN32)
+    list(APPEND DIRECTORIES "${DESTINATION}")
+endif()
+
 file(GET_RUNTIME_DEPENDENCIES
-    EXECUTABLES "${EXECUTABLE}"
+    EXECUTABLES "${_materialx_resolve_dir}/${_materialx_executable_name}"
     LIBRARIES ${EXTRA_LIBRARIES}
     DIRECTORIES ${DIRECTORIES}
     PRE_EXCLUDE_REGEXES ${PRE_EXCLUDE_REGEXES}
@@ -104,6 +119,7 @@ file(GET_RUNTIME_DEPENDENCIES
     CONFLICTING_DEPENDENCIES_PREFIX _materialx_runtime_conflicts
     RESOLVED_DEPENDENCIES_VAR _materialx_runtime_deps
     UNRESOLVED_DEPENDENCIES_VAR _materialx_runtime_unresolved)
+file(REMOVE_RECURSE "${_materialx_resolve_dir}")
 
 foreach(_dep IN LISTS _materialx_runtime_unresolved)
     message(STATUS "BundleRuntimeDependencies: unresolved dependency '${_dep}'")

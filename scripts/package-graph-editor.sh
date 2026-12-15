@@ -92,7 +92,9 @@ if command -v ldd >/dev/null 2>&1; then
     fi
 fi
 
+# Use an absolute path, since the archive is created from another directory.
 mkdir -p "$(dirname "$output_archive")"
+output_archive="$(cd "$(dirname "$output_archive")" && pwd)/$(basename "$output_archive")"
 rm -f "$output_archive"
 case "$output_archive" in
     *.tar.gz|*.tgz)

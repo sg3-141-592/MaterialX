@@ -295,6 +295,13 @@ if(MATERIALX_BUILD_RENDER_OSL_TESTRENDER)
             set(USE_QT OFF CACHE BOOL "" FORCE)
             set(INSTALL_DOCS OFF CACHE BOOL "" FORCE)
 
+            # By default OSL caches an absolute shader directory based on the
+            # install prefix at the time of its first configuration.  Use a
+            # relative directory, so that the shaders are always installed with
+            # the graph editor, even if the prefix changes later.
+            set(OSL_SHADER_INSTALL_DIR "share/OSL/shaders" CACHE STRING
+                "Directory where shaders will be installed" FORCE)
+
             # OSL uses BUILD_SHARED_LIBS to choose between shared and static
             # libraries.  Build shared OSL libraries so that the runtime
             # dependency bundle stays small and the OSL libraries can be
