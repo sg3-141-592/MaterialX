@@ -34,6 +34,14 @@ cmake --install "$build_dir" --prefix "$stage/prefix" >/dev/null
 
 mkdir -p "$package_dir"
 cp -a "$stage/prefix/bin" "$package_dir/"
+# The libraries bundled beside the executable come from the build tree, and may
+# search directories of the build machine.  Prefer the installed copies of the
+# OSL libraries, which only search relative to their own location.
+for library in "$stage"/prefix/lib*/libosl*.so.*; do
+    if [[ -f "$library" && -e "$package_dir/bin/$(basename "$library")" ]]; then
+        cp -a "$library" "$package_dir/bin/"
+    fi
+done
 cp -a "$stage/prefix/resources" "$package_dir/"
 cp -a "$stage/prefix/libraries" "$package_dir/"
 # Runtime data installed by dependencies (for example OSL's standard shader
