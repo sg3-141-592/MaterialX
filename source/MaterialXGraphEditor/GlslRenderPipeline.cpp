@@ -864,8 +864,11 @@ void GlslRenderPipeline::updateCameras()
                                 mx::Matrix44::createRotationX(_meshRotation[0] / 180.0f * PI);
     mx::Matrix44 arcball = _viewCamera->arcballMatrix();
 
+    // The user translation is shared between backends in normalized units, so
+    // convert it to the units of the mesh before the mesh scale is applied.
+    const mx::Vector3 userTranslation = _userTranslation / _meshScale;
     _viewCamera->setWorldMatrix(meshRotation *
-                                mx::Matrix44::createTranslation(_meshTranslation + _userTranslation) *
+                                mx::Matrix44::createTranslation(_meshTranslation + userTranslation) *
                                 mx::Matrix44::createScale(mx::Vector3(_meshScale * _cameraZoom)));
     _viewCamera->setViewMatrix(arcball * viewMatrix);
     _viewCamera->setProjectionMatrix(projectionMatrix);

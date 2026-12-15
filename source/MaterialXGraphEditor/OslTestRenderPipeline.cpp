@@ -447,7 +447,9 @@ void OslTestRenderPipeline::setCamera(mx::CameraPtr camera, const RenderCameraSt
             changed = true;
         }
         _cameraState = state;
-        _cameraEye = computeCameraEye(state) + state.userTranslation;
+        // The user translation moves the object.  The mesh is fixed in a session,
+        // so move the camera the opposite way instead.
+        _cameraEye = computeCameraEye(state) - state.userTranslation;
         _cameraUp = computeCameraUp(state);
         if (changed)
         {
@@ -669,9 +671,9 @@ bool OslTestRenderPipeline::createSession(const RenderSettings& settings,
         camera.eye[0] = _cameraEye[0];
         camera.eye[1] = _cameraEye[1];
         camera.eye[2] = _cameraEye[2];
-        camera.target[0] = cameraState.target[0] + cameraState.userTranslation[0];
-        camera.target[1] = cameraState.target[1] + cameraState.userTranslation[1];
-        camera.target[2] = cameraState.target[2] + cameraState.userTranslation[2];
+        camera.target[0] = cameraState.target[0] - cameraState.userTranslation[0];
+        camera.target[1] = cameraState.target[1] - cameraState.userTranslation[1];
+        camera.target[2] = cameraState.target[2] - cameraState.userTranslation[2];
         camera.up[0] = _cameraUp[0];
         camera.up[1] = _cameraUp[1];
         camera.up[2] = _cameraUp[2];
@@ -888,9 +890,9 @@ void OslTestRenderPipeline::workerLoop()
             camera.eye[0] = cameraEye[0];
             camera.eye[1] = cameraEye[1];
             camera.eye[2] = cameraEye[2];
-            camera.target[0] = cameraState.target[0] + cameraState.userTranslation[0];
-            camera.target[1] = cameraState.target[1] + cameraState.userTranslation[1];
-            camera.target[2] = cameraState.target[2] + cameraState.userTranslation[2];
+            camera.target[0] = cameraState.target[0] - cameraState.userTranslation[0];
+            camera.target[1] = cameraState.target[1] - cameraState.userTranslation[1];
+            camera.target[2] = cameraState.target[2] - cameraState.userTranslation[2];
             camera.up[0] = cameraUp[0];
             camera.up[1] = cameraUp[1];
             camera.up[2] = cameraUp[2];

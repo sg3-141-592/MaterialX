@@ -63,7 +63,11 @@ struct RenderCameraState
     mx::Vector3 up = mx::Vector3(0.0f, 1.0f, 0.0f);
     float viewAngle = 45.0f;
     float zoom = 1.0f;
+
+    // Translation of the object, in units where the mesh has been scaled to
+    // its normalized viewing size.
     mx::Vector3 userTranslation = mx::Vector3(0.0f);
+
     unsigned int revision = 0;
 };
 
