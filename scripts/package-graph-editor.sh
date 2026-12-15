@@ -51,6 +51,21 @@ if [[ -d "$stage/prefix/share" ]]; then
 fi
 cp -a "$repo_root/LICENSE" "$repo_root/THIRD-PARTY.md" "$package_dir/"
 
+# The bundled shared libraries depend on the build machine, so their license
+# texts are supplied by whoever creates the package.
+license_dir=${MATERIALX_LICENSE_DIR:-}
+if [[ -n "$license_dir" ]]; then
+    if [[ ! -d "$license_dir" ]]; then
+        echo "error: MATERIALX_LICENSE_DIR '$license_dir' is not a directory" >&2
+        exit 1
+    fi
+    mkdir -p "$package_dir/licenses"
+    cp -R "$license_dir/." "$package_dir/licenses/"
+elif compgen -G "$package_dir/bin/*.so*" >/dev/null; then
+    echo "warning: packaging shared libraries without their license texts;" \
+        "set MATERIALX_LICENSE_DIR before distributing this archive" >&2
+fi
+
 # MaterialX is normally built statically for this bundle.  If a shared build is
 # packaged instead, keep its libraries in ../lib, which is on the executable's
 # rpath.

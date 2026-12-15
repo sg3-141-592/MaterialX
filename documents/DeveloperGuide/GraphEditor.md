@@ -136,6 +136,12 @@ zip that can be published as a GitHub release asset.  Set
 `MATERIALX_STRIP_RUNTIME=1` to strip the binaries and bundled libraries before
 archiving.
 
+The archive includes shared libraries from the build machine, such as LLVM,
+OpenImageIO and OpenEXR.  Before distributing it, collect the license texts of
+these libraries, and of any libraries linked into them, in a directory and set
+`MATERIALX_LICENSE_DIR` to its path.  The script copies the directory into the
+archive as `licenses`.
+
 Notes on this backend:
 
 - It is a CPU path tracer and uses per-sample progressive rendering.  Each
