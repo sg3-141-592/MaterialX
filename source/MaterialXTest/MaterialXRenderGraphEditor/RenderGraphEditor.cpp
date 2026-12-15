@@ -353,13 +353,6 @@ class GraphEditorShaderRenderTester : public RenderUtil::ShaderRenderTester
             return result;
         }
 
-        if (_skipElements.count(element->getNamePath()))
-        {
-            log << "Skipping known unsupported element: " << element->getNamePath()
-                << std::endl;
-            return result;
-        }
-
         // The graph editor preview renders materials and surface shaders.  The
         // suite also contains non-shading validation outputs (math, procedural,
         // and similar), which are meaningful for shader-generation tests but
@@ -563,23 +556,8 @@ class GraphEditorShaderRenderTester : public RenderUtil::ShaderRenderTester
     {
         RenderUtil::ShaderRenderTester::addSkipFiles();
 
-        // The graph editor's OSL path does not yet support these OpenPbr
-        // thin-film inputs in the generalized_schlick_bsdf closure.
-        _skipFiles.insert("open_pbr_aluminum_brushed.mtlx");
-
-        // These documents exercise closure features that the current OSL
-        // closure implementations do not provide.
-        _skipFiles.insert("usd_preview_surface_carpaint.mtlx");
-        _skipFiles.insert("usd_preview_surface_default.mtlx");
-        _skipFiles.insert("usd_preview_surface_glass.mtlx");
-        _skipFiles.insert("usd_preview_surface_plastic.mtlx");
-        _skipFiles.insert("generalized_schlick.mtlx");
+        // The testrender library does not implement the Chiang hair closure.
         _skipFiles.insert("chiang_hair_bsdf.mtlx");
-
-        // Preserve the valid elements in these documents while skipping the
-        // individual cases that use unsupported closure arguments.
-        _skipElements.insert("thin_film_test8/out");
-        _skipElements.insert("NG_heighttonormal/usd");
     }
 
     std::string getTestTarget() const override
@@ -591,7 +569,6 @@ class GraphEditorShaderRenderTester : public RenderUtil::ShaderRenderTester
     mx::FileSearchPath _searchPath;
     mx::ImageHandlerPtr _imageHandler;
     std::string _stdoslPath;
-    mx::StringSet _skipElements;
     bool _ranAnyElement = false;
 };
 

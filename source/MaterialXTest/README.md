@@ -95,9 +95,11 @@ in-process `libtestrender` session.  This requires an OSL build that exports
 `OSL_BUILD_TESTRENDER_LIB=ON`.
 
 The test writes `<shaderName>_grapheditor.png` beside the existing language
-images.  Documents and elements that use closure features not supported by the
-current OSL closure implementations are skipped and recorded in
-`grapheditor_render_log.txt`.
+images.  Documents that require the Chiang hair closure are skipped, as it is not
+implemented by `libtestrender`.  Elements that do not produce a surface are also
+skipped, and are recorded in `grapheditor_render_log.txt`.  Thin-film parameters
+are ignored by the `generalized_schlick_bsdf` closure in `libtestrender`, so
+materials that use them render without the thin-film effect.
 
 To include the Graph Editor column in the HTML comparison report:
 
